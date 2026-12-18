@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="en" dir="ltr">
 <head>
@@ -10,7 +11,8 @@
 body{direction:ltr;margin:0;background:#edf2f7;color:#092d4d;font-family:-apple-system,Arial,sans-serif;padding:16px 12px 24px}
 main{max-width:700px;margin:auto}
 header{background:#092d4d;color:white;text-align:center;border-radius:18px;padding:22px 8px}
-h1{font-size:22px;margin:0}h2{font-size:15px;letter-spacing:2px;margin:9px 0 0}
+h1{font-size:22px;margin:0}
+h2{font-size:15px;letter-spacing:2px;margin:9px 0 0}
 #selectorTitle{text-align:center;font-weight:800;margin:20px 0 10px}
 .selectors{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 18px}
 .selector-panel{border:2px solid #092d4d;border-radius:16px;overflow:hidden;background:white;min-width:0}
@@ -42,61 +44,405 @@ pre{white-space:pre-wrap;font:16px monospace}
 #pad .num{background:white;color:#092d4d}
 body.padopen{padding-bottom:330px}
 #padtitle{text-align:center;font-weight:bold;margin:4px}
-@media(max-width:390px){body{padding-left:8px;padding-right:8px}.reading-columns{gap:7px}label{width:42px;font-size:14px}input{font-size:18px}.cell .s{flex-basis:26px;width:26px}.pick{font-size:14px}.selector-heading{font-size:13px}}
-@media print{body{background:white;padding:0}button:not(.s),#status,dialog,#pad,.selectors,#selectorTitle{display:none!important}header{border-radius:0}}
+@media(max-width:390px){
+ body{padding-left:8px;padding-right:8px}
+ .reading-columns{gap:7px}
+ label{width:42px;font-size:14px}
+ input{font-size:18px}
+ .cell .s{flex-basis:26px;width:26px}
+ .pick{font-size:14px}
+ .selector-heading{font-size:13px}
+}
 </style>
 </head>
 <body>
 <main>
-<header><h1>CHLORINATION</h1><h2>OUTSIDE READINGS</h2></header>
+<header>
+<h1>CHLORINATION</h1>
+<h2>OUTSIDE READINGS</h2>
+</header>
+
 <div id="selectorTitle">SELECT READINGS TO DISPLAY</div>
+
 <div class="selectors">
- <div class="selector-panel"><div class="selector-heading">CONDENSER</div><div class="selector-buttons" id="condenserSelectors"></div></div>
- <div class="selector-panel"><div class="selector-heading">DISTILLATION</div><div class="selector-buttons dist" id="distSelectors"></div></div>
+ <div class="selector-panel">
+  <div class="selector-heading">CONDENSER</div>
+  <div class="selector-buttons" id="condenserSelectors"></div>
+ </div>
+ <div class="selector-panel">
+  <div class="selector-heading">DISTILLATION</div>
+  <div class="selector-buttons dist" id="distSelectors"></div>
+ </div>
 </div>
+
 <div class="reading-columns">
- <div class="reading-column"><div class="reading-heading">CONDENSER</div><div id="condenserGrid"></div></div>
- <div class="reading-column"><div class="reading-heading">DISTILLATION</div><div id="distGrid"></div></div>
+ <div class="reading-column">
+  <div class="reading-heading">CONDENSER</div>
+  <div id="condenserGrid"></div>
+ </div>
+ <div class="reading-column">
+  <div class="reading-heading">DISTILLATION</div>
+  <div id="distGrid"></div>
+ </div>
 </div>
+
 <button id="save">Save Readings</button>
 <div class="actions">
- <button id="share" class="secondary">Share Readings</button><button id="pdf" class="secondary">Print / PDF</button>
- <button id="history" class="secondary">Reading History</button><button id="new">New Readings</button>
+ <button id="share" class="secondary">Share Readings</button>
+ <button id="pdf" class="secondary">PDF</button>
+ <button id="history" class="secondary">Reading History</button>
+ <button id="new">New Readings</button>
 </div>
+
 <p id="status" role="status"></p>
-<dialog id="archive"><h3>Reading History</h3><div id="entries"></div><button id="backup" class="secondary">Export Backup</button><button id="restore" class="secondary">Restore Backup</button><button id="closeArchive">Close</button></dialog>
+
+<dialog id="archive">
+ <h3>Reading History</h3>
+ <div id="entries"></div>
+ <button id="backup" class="secondary">Export Backup</button>
+ <button id="restore" class="secondary">Restore Backup</button>
+ <button id="closeArchive">Close</button>
+</dialog>
 </main>
-<div id="pad" hidden><div id="padtitle"></div><div id="padkeys"></div></div>
+
+<div id="pad" hidden>
+ <div id="padtitle"></div>
+ <div id="padkeys"></div>
+</div>
+
 <script>
 const condenserNames=['1A','1B','2A','2B','3A','3B','4A','4B','5A','5B','6A','6B','7A','7B'];
 const distNames=['A1','A2','A3','A4','A5','A6','A7'];
-const names=[...condenserNames,...distNames],key='chlorine-readings-v1';
+const names=[...condenserNames,...distNames];
+const key='chlorine-readings-v1';
+
 let data={current:{},history:[],flags:{},selected:[]};
-const $=id=>document.getElementById(id),status=s=>$('status').textContent=s;
-try{const raw=localStorage.getItem(key);if(raw)data=JSON.parse(raw)}catch(e){status('Storage unavailable')}
-if(!data||typeof data!=='object')data={};if(!data.current||typeof data.current!=='object')data.current={};if(!Array.isArray(data.history))data.history=[];if(!data.flags||typeof data.flags!=='object')data.flags={};if(!Array.isArray(data.selected))data.selected=[];
+const $=id=>document.getElementById(id);
+function status(s){$('status').textContent=s}
+
+try{
+ const raw=localStorage.getItem(key);
+ if(raw)data=JSON.parse(raw)
+}catch(e){status('Storage unavailable')}
+
+if(!data||typeof data!=='object')data={};
+if(!data.current||typeof data.current!=='object')data.current={};
+if(!Array.isArray(data.history))data.history=[];
+if(!data.flags||typeof data.flags!=='object')data.flags={};
+if(!Array.isArray(data.selected))data.selected=[];
 data.selected=data.selected.filter(n=>names.includes(n));
-function persist(){try{localStorage.setItem(key,JSON.stringify(data));return true}catch(e){status('Could not save on this device');return false}}
-function orderedSelection(s){return names.filter(n=>Array.isArray(s)&&s.includes(n))}
-function oldHistorySelection(h){if(Array.isArray(h.selected))return orderedSelection(h.selected);return names.filter(n=>String((h.values||{})[n]??'').trim()||(h.flags||{})[n])}
+
+function persist(){
+ try{
+  localStorage.setItem(key,JSON.stringify(data));
+  return true
+ }catch(e){
+  status('Could not save on this device');
+  return false
+ }
+}
+
+function orderedSelection(s){
+ return names.filter(n=>Array.isArray(s)&&s.includes(n))
+}
+
+function oldHistorySelection(h){
+ if(Array.isArray(h.selected))return orderedSelection(h.selected);
+ return names.filter(n=>String((h.values||{})[n]??'').trim()||(h.flags||{})[n])
+}
+
 let active=null;
-function closePad(){active=null;$('pad').hidden=true;document.body.classList.remove('padopen');document.querySelectorAll('.cell.active').forEach(c=>c.classList.remove('active'))}
-function openPad(n){active=n;$('pad').hidden=false;document.body.classList.add('padopen');document.querySelectorAll('.cell.active').forEach(c=>c.classList.remove('active'));$(n).parentElement.classList.add('active');$(n).scrollIntoView({block:'center'})}
-for(const k of ['1','2','3','4','5','6','7','8','9','.','0','⌫','S/D','A/M','Done']){const b=document.createElement('button');b.textContent=k;if(/^[0-9.]$/.test(k))b.className='num';b.onclick=()=>{if(k==='Done')return closePad();if(!active)return;let v=String(data.current[active]??'');if(k==='S/D'||k==='A/M')v=k;else if(k==='⌫')v=(v==='S/D'||v==='A/M')?'':v.slice(0,-1);else{if(v==='S/D'||v==='A/M')v='';if(k==='.'&&v.includes('.'))return;v+=k}data.current[active]=v;$(active).value=v;persist();status('Draft saved on this device')};$('padkeys').append(b)}
-function setFlag(n,on){if(on)data.flags[n]=true;else delete data.flags[n]}
-function renderSelectorGroup(list,id){const c=$(id);c.replaceChildren();list.forEach(n=>{const b=document.createElement('button'),chosen=data.selected.includes(n);b.type='button';b.className='pick'+(chosen?' chosen':'');b.textContent=n;b.setAttribute('aria-pressed',chosen?'true':'false');b.onclick=()=>{closePad();data.selected=data.selected.includes(n)?data.selected.filter(x=>x!==n):[...data.selected,n];data.selected=orderedSelection(data.selected);render();persist();status(data.selected.includes(n)?n+' added':n+' hidden')};c.append(b)})}
-function renderReadings(list,id){const grid=$(id);grid.replaceChildren();orderedSelection(data.selected).filter(n=>list.includes(n)).forEach(n=>{const cell=document.createElement('div');cell.className='cell';const l=document.createElement('label');l.textContent=n;l.htmlFor=n;const input=document.createElement('input');input.id=n;input.inputMode='none';input.readOnly=true;input.autocomplete='off';input.value=data.current[n]??'';input.onclick=()=>openPad(n);input.onfocus=()=>openPad(n);const s=document.createElement('button');s.type='button';s.className='s';s.textContent='S';const paint=()=>{const on=!!data.flags[n];s.setAttribute('aria-pressed',on?'true':'false');s.setAttribute('aria-label','S status for '+n+': '+(on?'on':'off'))};paint();s.onclick=()=>{setFlag(n,!data.flags[n]);paint();if(persist())status('S '+(data.flags[n]?'on':'off')+' for '+n)};cell.append(l,input,s);grid.append(cell)})}
-function render(){renderSelectorGroup(condenserNames,'condenserSelectors');renderSelectorGroup(distNames,'distSelectors');renderReadings(condenserNames,'condenserGrid');renderReadings(distNames,'distGrid')}
-function format(v,f,selected){v=v||{};f=f||{};const list=orderedSelection(selected);let out='CHLORINATION\nOUTSIDE READINGS\n\n';const outside=list.filter(n=>condenserNames.includes(n)),dist=list.filter(n=>distNames.includes(n));if(outside.length){out+='CONDENSER\n';outside.forEach(n=>out+=n+' : '+(v[n]||'-')+(f[n]?' (S)':'')+'\n')}if(dist.length){out+='\nDISTILLATION\n';dist.forEach(n=>out+=n+' : '+(v[n]||'-')+(f[n]?' (S)':'')+'\n')}return out.trim()}
-function download(filename,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-$('save').onclick=()=>{closePad();if(!data.selected.length)return status('Choose readings first');if(!data.selected.some(n=>String(data.current[n]??'').trim()||data.flags[n]))return status('Enter readings first');data.history.unshift({date:new Date().toISOString(),values:{...data.current},flags:{...data.flags},selected:orderedSelection(data.selected)});if(persist())status('Saved to history')};
-$('new').onclick=()=>{if(confirm('Clear current readings? Saved history remains.')){closePad();data.current={};data.flags={};render();if(persist())status('Ready for new readings')}};
-$('share').onclick=async()=>{closePad();if(!data.selected.length)return status('Choose readings first');const text=format(data.current,data.flags,data.selected);try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);status('Readings copied. Paste to share')}}catch(e){}};
-$('pdf').onclick=()=>{closePad();if(!data.selected.length)return status('Choose readings first');const text=format(data.current,data.flags,data.selected);const w=window.open('','_blank');if(!w)return status('Allow pop-ups to print');w.document.write('<html><head><title>Chlorination Readings</title><style>body{font:16px Arial;padding:30px;color:#092d4d}pre{white-space:pre-wrap;font:18px Arial}</style></head><body><pre>'+text.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))+'</pre><script>window.onload=()=>window.print()<\/script></body></html>');w.document.close()};
-$('history').onclick=()=>{closePad();$('entries').replaceChildren();if(!data.history.length)$('entries').textContent='No saved readings';for(const h of data.history){const d=document.createElement('details'),s=document.createElement('summary'),p=document.createElement('pre'),b=document.createElement('button');s.textContent=new Date(h.date).toLocaleString();p.textContent=format(h.values||{},h.flags,oldHistorySelection(h));b.textContent='Share';b.onclick=async()=>{const t=format(h.values||{},h.flags,oldHistorySelection(h));try{if(navigator.share)await navigator.share({text:t});else{await navigator.clipboard.writeText(t);status('Readings copied')}}catch(e){}};d.append(s,p,b);$('entries').append(d)}$('archive').showModal()};
-$('backup').onclick=()=>download('Chlorine-Backup.json',JSON.stringify(data,null,2),'application/json');
-$('restore').onclick=()=>{const input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.onchange=async()=>{const f=input.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d||!Array.isArray(d.history)||!d.current||!d.flags)throw Error();if(!Array.isArray(d.selected))d.selected=[];d.selected=orderedSelection(d.selected);data=d;persist();$('archive').close();render();status('Backup restored')}catch(e){status('Invalid backup file')}};input.click()};
+
+function closePad(){
+ active=null;
+ $('pad').hidden=true;
+ document.body.classList.remove('padopen');
+ document.querySelectorAll('.cell.active').forEach(c=>c.classList.remove('active'))
+}
+
+function openPad(n){
+ active=n;
+ $('pad').hidden=false;
+ document.body.classList.add('padopen');
+ document.querySelectorAll('.cell.active').forEach(c=>c.classList.remove('active'));
+ $(n).parentElement.classList.add('active');
+ $(n).scrollIntoView({block:'center'})
+}
+
+for(const k of ['1','2','3','4','5','6','7','8','9','.','0','⌫','S/D','A/M','Done']){
+ const b=document.createElement('button');
+ b.textContent=k;
+ if(/^[0-9.]$/.test(k))b.className='num';
+ b.onclick=()=>{
+  if(k==='Done')return closePad();
+  if(!active)return;
+  let v=String(data.current[active]??'');
+  if(k==='S/D'||k==='A/M')v=k;
+  else if(k==='⌫')v=(v==='S/D'||v==='A/M')?'':v.slice(0,-1);
+  else{
+   if(v==='S/D'||v==='A/M')v='';
+   if(k==='.'&&v.includes('.'))return;
+   v+=k
+  }
+  data.current[active]=v;
+  $(active).value=v;
+  persist();
+  status('Draft saved on this device')
+ };
+ $('padkeys').append(b)
+}
+
+function setFlag(n,on){
+ if(on)data.flags[n]=true;
+ else delete data.flags[n]
+}
+
+function renderSelectorGroup(list,id){
+ const c=$(id);
+ c.replaceChildren();
+ list.forEach(n=>{
+  const b=document.createElement('button');
+  const chosen=data.selected.includes(n);
+  b.type='button';
+  b.className='pick'+(chosen?' chosen':'');
+  b.textContent=n;
+  b.setAttribute('aria-pressed',chosen?'true':'false');
+  b.onclick=()=>{
+   closePad();
+   data.selected=data.selected.includes(n)?data.selected.filter(x=>x!==n):[...data.selected,n];
+   data.selected=orderedSelection(data.selected);
+   render();
+   persist();
+   status(data.selected.includes(n)?n+' added':n+' hidden')
+  };
+  c.append(b)
+ })
+}
+
+function renderReadings(list,id){
+ const grid=$(id);
+ grid.replaceChildren();
+ orderedSelection(data.selected).filter(n=>list.includes(n)).forEach(n=>{
+  const cell=document.createElement('div');
+  cell.className='cell';
+  const l=document.createElement('label');
+  l.textContent=n;
+  l.htmlFor=n;
+  const input=document.createElement('input');
+  input.id=n;
+  input.inputMode='none';
+  input.readOnly=true;
+  input.autocomplete='off';
+  input.value=data.current[n]??'';
+  input.onclick=()=>openPad(n);
+  input.onfocus=()=>openPad(n);
+  const s=document.createElement('button');
+  s.type='button';
+  s.className='s';
+  s.textContent='S';
+  const paint=()=>{
+   const on=!!data.flags[n];
+   s.setAttribute('aria-pressed',on?'true':'false');
+   s.setAttribute('aria-label','S status for '+n+': '+(on?'on':'off'))
+  };
+  paint();
+  s.onclick=()=>{
+   setFlag(n,!data.flags[n]);
+   paint();
+   if(persist())status('S '+(data.flags[n]?'on':'off')+' for '+n)
+  };
+  cell.append(l,input,s);
+  grid.append(cell)
+ })
+}
+
+function render(){
+ renderSelectorGroup(condenserNames,'condenserSelectors');
+ renderSelectorGroup(distNames,'distSelectors');
+ renderReadings(condenserNames,'condenserGrid');
+ renderReadings(distNames,'distGrid')
+}
+
+function format(v,f,selected){
+ v=v||{};
+ f=f||{};
+ const list=orderedSelection(selected);
+ let out='CHLORINATION\nOUTSIDE READINGS\n\n';
+ const outside=list.filter(n=>condenserNames.includes(n));
+ const dist=list.filter(n=>distNames.includes(n));
+ if(outside.length){
+  out+='CONDENSER\n';
+  outside.forEach(n=>out+=n+' : '+(v[n]||'-')+(f[n]?' (S)':'')+'\n')
+ }
+ if(dist.length){
+  out+='\nDISTILLATION\n';
+  dist.forEach(n=>out+=n+' : '+(v[n]||'-')+(f[n]?' (S)':'')+'\n')
+ }
+ return out.trim()
+}
+
+function download(filename,content,type){
+ const blob=new Blob([content],{type});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');
+ a.href=url;
+ a.download=filename;
+ a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000)
+}
+
+function kuwaitDateTime(){
+ const now=new Date();
+ const date=new Intl.DateTimeFormat('en-GB',{
+  timeZone:'Asia/Kuwait',
+  day:'2-digit',month:'2-digit',year:'numeric'
+ }).format(now);
+ const time=new Intl.DateTimeFormat('en-US',{
+  timeZone:'Asia/Kuwait',
+  hour:'2-digit',minute:'2-digit',second:'2-digit',
+  hour12:true
+ }).format(now);
+ return {date,time}
+}
+
+$('save').onclick=()=>{
+ closePad();
+ if(!data.selected.length)return status('Choose readings first');
+ if(!data.selected.some(n=>String(data.current[n]??'').trim()||data.flags[n]))return status('Enter readings first');
+ data.history.unshift({
+  date:new Date().toISOString(),
+  values:{...data.current},
+  flags:{...data.flags},
+  selected:orderedSelection(data.selected)
+ });
+ if(persist())status('Saved to history')
+};
+
+$('new').onclick=()=>{
+ if(confirm('Clear current readings and selections? Saved history remains.')){
+  closePad();
+  data.current={};
+  data.flags={};
+  data.selected=[];
+  render();
+  if(persist())status('Ready for new readings')
+ }
+};
+
+$('share').onclick=async()=>{
+ closePad();
+ if(!data.selected.length)return status('Choose readings first');
+ const text=format(data.current,data.flags,data.selected);
+ try{
+  if(navigator.share)await navigator.share({text});
+  else{
+   await navigator.clipboard.writeText(text);
+   status('Readings copied. Paste to share')
+  }
+ }catch(e){}
+};
+
+$('pdf').onclick=()=>{
+ closePad();
+ if(!data.selected.length)return status('Choose readings first');
+
+ const text=format(data.current,data.flags,data.selected);
+ const dt=kuwaitDateTime();
+
+ const w=window.open('','_blank');
+ if(!w)return status('Allow pop-ups to create PDF');
+
+ const safeText=text.replace(/[&<>]/g,c=>({
+  '&':'&amp;','<':'&lt;','>':'&gt;'
+ }[c]));
+
+ w.document.write(`<!doctype html>
+ <html>
+ <head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>Chlorination Readings</title>
+ <style>
+ body{font-family:Arial,sans-serif;padding:30px;color:#092d4d}
+ h1{text-align:center;margin-bottom:8px}
+ .meta{text-align:center;margin:8px 0 28px;font-size:14px}
+ pre{white-space:pre-wrap;font:18px Arial;line-height:1.7}
+ @media print{body{padding:15mm}}
+ </style>
+ </head>
+ <body>
+ <h1>CHLORINATION</h1>
+ <div class="meta">
+ DATE: ${dt.date}<br>
+ TIME: ${dt.time} (KUWAIT)
+ </div>
+ <pre>${safeText}</pre>
+ <script>
+ window.onload=()=>window.print();
+ <\/script>
+ </body>
+ </html>`);
+ w.document.close()
+};
+
+$('history').onclick=()=>{
+ closePad();
+ $('entries').replaceChildren();
+ if(!data.history.length)$('entries').textContent='No saved readings';
+ for(const h of data.history){
+  const d=document.createElement('details');
+  const s=document.createElement('summary');
+  const p=document.createElement('pre');
+  const b=document.createElement('button');
+  s.textContent=new Date(h.date).toLocaleString();
+  p.textContent=format(h.values||{},h.flags,oldHistorySelection(h));
+  b.textContent='Share';
+  b.onclick=async()=>{
+   const t=format(h.values||{},h.flags,oldHistorySelection(h));
+   try{
+    if(navigator.share)await navigator.share({text:t});
+    else{
+     await navigator.clipboard.writeText(t);
+     status('Readings copied')
+    }
+   }catch(e){}
+  };
+  d.append(s,p,b);
+  $('entries').append(d)
+ }
+ $('archive').showModal()
+};
+
+$('backup').onclick=()=>{
+ download('Chlorine-Backup.json',JSON.stringify(data,null,2),'application/json')
+};
+
+$('restore').onclick=()=>{
+ const input=document.createElement('input');
+ input.type='file';
+ input.accept='.json,application/json';
+ input.onchange=async()=>{
+  const f=input.files[0];
+  if(!f)return;
+  try{
+   const d=JSON.parse(await f.text());
+   if(!d||!Array.isArray(d.history)||!d.current||!d.flags)throw Error();
+   if(!Array.isArray(d.selected))d.selected=[];
+   d.selected=orderedSelection(d.selected);
+   data=d;
+   persist();
+   $('archive').close();
+   render();
+   status('Backup restored')
+  }catch(e){status('Invalid backup file')}
+ };
+ input.click()
+};
+
 $('closeArchive').onclick=()=>$('archive').close();
-render();persist();
+
+render();
+persist();
 </script>
-</body></html>
+</body>
+</html>
